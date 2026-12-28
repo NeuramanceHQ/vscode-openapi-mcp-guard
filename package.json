@@ -1,0 +1,141 @@
+{
+  "name": "neuramance-openapi-mcp-guard",
+  "displayName": "Neuramance OpenAPI & MCP Security Guard — Local Wasm64 Audit & Preview (Zero Login)",
+  "description": "Zero-login, zero-dependency local OpenAPI 3.x / Swagger 2.0 security linter, interactive endpoint preview, and MCP tool-poisoning & secret guard powered by a bundled 0-import Wasm64 Idris 2 formal proof kernel.",
+  "version": "1.0.0",
+  "publisher": "neuramance",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://verify.neuramance.com/#pricing",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NeuramanceHQ/vscode-openapi-mcp-guard"
+  },
+  "bugs": {
+    "url": "https://github.com/NeuramanceHQ/vscode-openapi-mcp-guard/issues"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Linters",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "openapi",
+    "swagger",
+    "mcp",
+    "security",
+    "prompt-injection",
+    "tool-poisoning",
+    "owasp",
+    "sarif",
+    "api",
+    "yaml",
+    "wasm64",
+    "idris2",
+    "formal-verification"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/mcp.json",
+    "workspaceContains:**/.mcp.json",
+    "workspaceContains:**/openapi.json",
+    "workspaceContains:**/openapi.yaml",
+    "workspaceContains:**/openapi.yml",
+    "workspaceContains:**/swagger.json",
+    "workspaceContains:**/swagger.yaml",
+    "onCommand:neuramanceOpenApiMcp.auditFile",
+    "onCommand:neuramanceOpenApiMcp.auditWorkspace",
+    "onCommand:neuramanceOpenApiMcp.exportSarif",
+    "onCommand:neuramanceOpenApiMcp.probeRemote",
+    "onCommand:neuramanceOpenApiMcp.openUpgrade"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "neuramanceOpenApiMcp.auditFile",
+        "title": "Neuramance OpenAPI/MCP: Audit Active File & Open Preview"
+      },
+      {
+        "command": "neuramanceOpenApiMcp.auditWorkspace",
+        "title": "Neuramance OpenAPI/MCP: Audit Workspace Specs & MCP Configs"
+      },
+      {
+        "command": "neuramanceOpenApiMcp.exportSarif",
+        "title": "Neuramance OpenAPI/MCP: Export SARIF 2.1.0 Security Report"
+      },
+      {
+        "command": "neuramanceOpenApiMcp.probeRemote",
+        "title": "Neuramance OpenAPI/MCP: Probe Live OpenAPI JSON or MCP Endpoint"
+      },
+      {
+        "command": "neuramanceOpenApiMcp.openUpgrade",
+        "title": "Neuramance OpenAPI/MCP: Open CI/Team Compliance Pass ($19) & Pro Plans"
+      }
+    ],
+    "configuration": {
+      "title": "Neuramance OpenAPI & MCP Security Guard",
+      "properties": {
+        "neuramanceOpenApiMcp.autoAuditOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh inline security diagnostics when saving OpenAPI specs or MCP configs."
+        },
+        "neuramanceOpenApiMcp.maxPoison": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Maximum allowed prompt-poisoning or critical injection findings before Wasm64 policy returns FAIL."
+        },
+        "neuramanceOpenApiMcp.maxSecrets": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Maximum allowed hardcoded secret findings before Wasm64 policy returns FAIL."
+        },
+        "neuramanceOpenApiMcp.maxDangerousExec": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "Maximum allowed dangerous execution or unencrypted/unauthenticated API findings before Wasm64 policy returns FAIL."
+        },
+        "neuramanceOpenApiMcp.maxTokenBloat": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 0,
+          "description": "Maximum allowed schema bloat or contract-hygiene warnings before Wasm64 policy returns FAIL."
+        },
+        "neuramanceOpenApiMcp.maxToolTokens": {
+          "type": "integer",
+          "default": 600,
+          "minimum": 100,
+          "description": "Per-tool token ceiling for MCP tool schema bloat checks."
+        },
+        "neuramanceOpenApiMcp.maxTotalSchemaTokens": {
+          "type": "integer",
+          "default": 4000,
+          "minimum": 500,
+          "description": "Total manifest token ceiling across all tools in an MCP server schema."
+        },
+        "neuramanceOpenApiMcp.timeoutMs": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 1000,
+          "maximum": 60000,
+          "description": "HTTP timeout in milliseconds for live OpenAPI or MCP probes."
+        },
+        "neuramanceOpenApiMcp.upgradeUrl": {
+          "type": "string",
+          "default": "https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h",
+          "description": "Checkout URL for Neuramance Verify Instant Compliance Pass ($19) or Pro/Team plans."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/test_guard.mjs",
+    "package": "python3 scripts/build_vsix.py"
+  }
+}
