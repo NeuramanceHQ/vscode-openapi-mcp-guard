@@ -31,9 +31,9 @@ python3 scripts/build_vsix.py
 
 Need automated GitHub Actions PR gates, signed compliance receipts, or managed multi-domain verification? Visit [https://verify.neuramance.com/#pricing](https://verify.neuramance.com/#pricing).
 
-## Instant Pro Pass & Live Playground
+## Free Pass & $19 9-in-1 Unified All-Access Pass
 
 - **Live Browser Wasm64 Playground (Free, Zero Login):** [verify.neuramance.com/#wasm-playground](https://verify.neuramance.com/#wasm-playground)
-- **$19 One-Time 30-Day Instant Pass (Whop — 53 Payment Methods):** [whop.com/checkout/plan_AwLozgtWnebAj](https://whop.com/checkout/plan_AwLozgtWnebAj)
-- **$19 Instant Pass (Stripe):** [buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h](https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h)
-- **All Neuramance Trading, Compliance & Developer Tools (Whop):** [whop.com/neuramance/](https://whop.com/neuramance/)
+- **$0 Free Pass (Instant Keyless/API Onboarding):** [edgetape.neuramance.com/go/free](https://edgetape.neuramance.com/go/free)
+- **$19 9-in-1 Unified All-Access 30-Day Pass (One-Time, Zero Auto-Renewal — 1 Key Unlocks All 9 Live APIs & MCP Servers):** [verify.neuramance.com/go/all-access](https://verify.neuramance.com/go/all-access) (`EdgeTape`, `FilingPulse`, `InsiderTape`, `Verify`, `AccessTag`, `TaxPacket`, `E-Rate`, `BuildoutPulse`, `DirectATS`)
+- **All Neuramance Trading, Compliance & Developer Tools (50% Affiliate Program on Whop):** [whop.com/neuramance/](https://whop.com/neuramance/)
