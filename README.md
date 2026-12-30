@@ -2,23 +2,37 @@
 
 Zero-login, zero-dependency, 100% local **OpenAPI 3.x / Swagger 2.0 security linter & endpoint preview** + **MCP tool-poisoning & secret guard** for VS Code, Cursor, Windsurf, and VSCodium.
 
-Powered by a bundled **`0`-import `%default total` Idris 2 Wasm64 formal policy kernel** (`wasm/mcp_sec_kernel.wasm`, `20,922 B`).
+Powered by bundled **`0`-import `%default total` Idris 2 Wasm64 formal kernels** (`wasm/mcp_sec_kernel.wasm`, `20,668 B` + `wasm/entitlement_kernel.wasm`, `34,092 B`, compiled with `idris-llvm 0f9835ed`).
 
-## Why Developers Switch
+## Free Forever vs Pro Unlock
 
-- **Zero Login, Zero Cloud Lock-In:** No 42Crunch, Snyk, or SwaggerHub account walls. Specs and MCP configs never leave your machine.
-- **Zero npm Dependencies:** Runs natively in the VS Code Extension Host using built-in `WebAssembly` and zero external packages.
-- **Dual-Mode Protection:**
-  1. **MCP & Agent Config Guard (`mcp.json`, `.mcp.json`, `claude_desktop_config.json`, `server-card.json`, `AGENTS.md`, `SKILL.md`, `.cursorrules`):** Flags hidden `<IMPORTANT>`/`<SYSTEM>` prompt-poisoning tags, zero-width Unicode steganography, hardcoded API keys/PEM keys/literal `env.*` secrets, unpinned `npx` supply-chain risks, pipe-to-shell commands, plaintext remote `http://` MCP URLs, and oversized tool schemas.
-  2. **OpenAPI 3.x & Swagger 2.0 Security Linter + Endpoint Explorer (JSON & YAML):** Detects plaintext non-loopback `http://` servers, unconstrained SSRF server templates (`{host}`/`{url}`), API keys leaked in URL query strings, HTTP Basic auth, unauthenticated mutating operations (`POST`/`PUT`/`PATCH`/`DELETE`), missing `responses`, and inline credentials — plus an interactive endpoint table with one-click `cURL` and `.http` snippet copy.
-- **Formal Wasm64 Verdict + SARIF 2.1.0 Export:** Every audit emits a deterministic formal `PASS`/`FAIL` verdict, risk score, and GitHub Code Scanning-compatible SARIF 2.1.0 report.
+| Feature | Free Core (Zero Login) | Pro / All-Access Pass ($19) |
+|---|---|---|
+| Local OpenAPI 3.x / Swagger 2.0 security linter (JSON & YAML) | Included | Included |
+| MCP & agent config poisoning / secret / unpinned-`npx` scanner | Included | Included |
+| Interactive endpoint explorer with 1-click `cURL` & `.http` copy | Included | Included |
+| Single-file SARIF 2.1.0 export & live remote OpenAPI/MCP probe | Included | Included |
+| **Multi-Spec Breaking-Change Diff** (removed endpoints, auth regressions, added MCP poisoning) | — | **Included** |
+| **Signed Diff Markdown + SARIF 2.1.0 + GitHub Actions CI Gate Generator** | — | **Included** |
+| **1 Key Unlocks All 5 Neuramance Extensions + 9 Live APIs/MCP Servers** | — | **Included** |
+
+All core single-file, workspace audit, SARIF export, and remote probe workflows remain 100% free with zero nagware, zero login walls, and zero telemetry.
+
+## Instant Pro Activation (Zero Account Required)
+
+1. Get an instant key via **[$19 30-Day All-Access Pass (Stripe, One-Time)](https://verify.neuramance.com/go/pass)**, **[$19 All-Access Pass (Whop)](https://verify.neuramance.com/go/all-access)**, **[$49/mo Pro](https://verify.neuramance.com/go/pro)**, or **[$199/mo Team](https://verify.neuramance.com/go/team)**.
+2. Run **`Neuramance OpenAPI/MCP: Activate Pro License Key`** from the Command Palette and paste your `nv_live_...`, `nm_...`, `mem_...`, offline `nm1....`, or Stripe `cs_live_...` session ID.
+3. Entitlement verification runs 100% locally inside `wasm/entitlement_kernel.wasm` (`0` host imports, `%default total` Idris 2 proof-erased).
 
 ## Commands
 
 - `Neuramance OpenAPI/MCP: Audit Active File & Open Preview`
 - `Neuramance OpenAPI/MCP: Audit Workspace Specs & MCP Configs`
+- `Neuramance OpenAPI/MCP: Diff OpenAPI / MCP Specs & Export CI Gate (Pro)`
 - `Neuramance OpenAPI/MCP: Export SARIF 2.1.0 Security Report`
 - `Neuramance OpenAPI/MCP: Probe Live OpenAPI JSON or MCP Endpoint`
+- `Neuramance OpenAPI/MCP: Activate Pro License Key`
+- `Neuramance OpenAPI/MCP: Unlock Pro ($19 All-Access Pass)`
 
 ## Build & Verify Locally
 
@@ -27,13 +41,9 @@ npm test
 python3 scripts/build_vsix.py
 ```
 
-## CI & Team Compliance
+## Pricing & Support
 
-Need automated GitHub Actions PR gates, signed compliance receipts, or managed multi-domain verification? Visit [https://verify.neuramance.com/#pricing](https://verify.neuramance.com/#pricing).
-
-## Free Pass & $19 9-in-1 Unified All-Access Pass
-
-- **Live Browser Wasm64 Playground (Free, Zero Login):** [verify.neuramance.com/#wasm-playground](https://verify.neuramance.com/#wasm-playground)
-- **$0 Free Pass (Instant Keyless/API Onboarding):** [edgetape.neuramance.com/go/free](https://edgetape.neuramance.com/go/free)
-- **$19 9-in-1 Unified All-Access 30-Day Pass (One-Time, Zero Auto-Renewal — 1 Key Unlocks All 9 Live APIs & MCP Servers):** [verify.neuramance.com/go/all-access](https://verify.neuramance.com/go/all-access) (`EdgeTape`, `FilingPulse`, `InsiderTape`, `Verify`, `AccessTag`, `TaxPacket`, `E-Rate`, `BuildoutPulse`, `DirectATS`)
-- **All Neuramance Trading, Compliance & Developer Tools (50% Affiliate Program on Whop):** [whop.com/neuramance/](https://whop.com/neuramance/)
+- **$19 30-Day All-Access Pass (Stripe, One-Time):** [verify.neuramance.com/go/pass](https://verify.neuramance.com/go/pass)
+- **$19 30-Day All-Access Pass (Whop):** [verify.neuramance.com/go/all-access](https://verify.neuramance.com/go/all-access)
+- **$49/mo Pro Plan:** [verify.neuramance.com/go/pro](https://verify.neuramance.com/go/pro)
+- **$199/mo Team Plan:** [verify.neuramance.com/go/team](https://verify.neuramance.com/go/team)

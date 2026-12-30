@@ -5,6 +5,20 @@ const { McpSecWasmKernel } = require('./wasm_kernel');
 const { isMcpCandidate } = require('./mcp_scanner');
 const { isOpenApiCandidate, auditDocumentContent, toSarif, probeRemoteOpenApiOrMcp } = require('./openapi_analyzer');
 const { renderAuditHtml } = require('./webview');
+const {
+  CHECKOUT_URLS,
+  evaluateProAccess,
+  readStoredLicenseKey,
+  promptActivateLicense,
+  promptUpgradeOrActivate,
+  resolveSafeHttpsUrl
+} = require('./entitlement');
+const {
+  diffOpenApiOrMcp,
+  buildDiffMarkdown,
+  buildDiffSarif,
+  buildOpenApiCiWorkflow
+} = require('./pro_diff');
 
 let cachedKernel = null;
 
@@ -26,7 +40,8 @@ function readConfig() {
     maxToolTokens: cfg.get('maxToolTokens', 600),
     maxTotalSchemaTokens: cfg.get('maxTotalSchemaTokens', 4000),
     timeoutMs: cfg.get('timeoutMs', 10000),
-    upgradeUrl: cfg.get('upgradeUrl', 'https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h'),
+    licenseKey: String(cfg.get('licenseKey', '') || '').trim(),
+    upgradeUrl: resolveSafeHttpsUrl(cfg.get('upgradeUrl', CHECKOUT_URLS.allAccessStripe), CHECKOUT_URLS.allAccessStripe),
   };
 }
 
@@ -44,7 +59,7 @@ function toDiagnostics(findings) {
   });
 }
 
-function showReportPanel(report, cfg) {
+function showReportPanel(report, cfg, onActivateLicense) {
   const panel = vscode.window.createWebviewPanel(
     'neuramanceOpenApiMcpReport',
     `Audit: ${path.basename(report.file)} (${report.policy.decision})`,
@@ -60,7 +75,9 @@ function showReportPanel(report, cfg) {
       await vscode.env.clipboard.writeText(msg.text);
       vscode.window.showInformationMessage('Copied snippet to clipboard.');
     } else if (msg.type === 'upgrade') {
-      await vscode.env.openExternal(vscode.Uri.parse(cfg.upgradeUrl));
+      await vscode.env.openExternal(vscode.Uri.parse(resolveSafeHttpsUrl(msg.url, cfg.upgradeUrl)));
+    } else if (msg.type === 'activateLicense' && typeof onActivateLicense === 'function') {
+      await onActivateLicense();
     }
   });
 }
@@ -91,6 +108,46 @@ function activate(context) {
   statusBar.show();
   context.subscriptions.push(statusBar);
 
+  let proActive = false;
+
+  async function resolveCurrentLicense() {
+    const cfg = readConfig();
+    const rawKey = await readStoredLicenseKey(context, cfg.licenseKey);
+    const status = evaluateProAccess(rawKey, { serviceCode: 1 });
+    proActive = status.active;
+    if (proActive) {
+      statusBar.text = '$(verified) OpenAPI/MCP PRO';
+    }
+    return { cfg, status };
+  }
+
+  async function runActivateLicense() {
+    const cfg = readConfig();
+    const status = await promptActivateLicense(vscode, context, {
+      serviceCode: 1,
+      timeoutMs: cfg.timeoutMs
+    });
+    if (status && status.active) {
+      proActive = true;
+      statusBar.text = '$(verified) OpenAPI/MCP PRO';
+    }
+    return status;
+  }
+
+  async function runOpenUpgrade(featureLabel) {
+    const cfg = readConfig();
+    return promptUpgradeOrActivate(vscode, context, {
+      serviceCode: 1,
+      featureLabel,
+      upgradeUrl: cfg.upgradeUrl,
+      timeoutMs: cfg.timeoutMs,
+      onActivated: (_key, st) => {
+        proActive = st.active;
+        statusBar.text = '$(verified) OpenAPI/MCP PRO';
+      }
+    });
+  }
+
   const refreshDoc = (doc) => {
     const cfg = readConfig();
     if (!cfg.autoAuditOnSave) {
@@ -98,7 +155,7 @@ function activate(context) {
     }
     const report = auditOpenDocument(doc, collection, cfg);
     if (report) {
-      statusBar.text = `$(shield) ${report.policy.decision} (${report.findings.length})`;
+      statusBar.text = `$(shield) ${proActive ? 'PRO ' : ''}${report.policy.decision} (${report.findings.length})`;
     }
   };
 
@@ -115,8 +172,8 @@ function activate(context) {
       const relPath = vscode.workspace.asRelativePath(editor.document.uri, false);
       const report = auditDocumentContent(editor.document.getText(), relPath, getKernel(), cfg);
       collection.set(editor.document.uri, toDiagnostics(report.findings));
-      statusBar.text = `$(shield) ${report.policy.decision} (${report.findings.length})`;
-      showReportPanel(report, cfg);
+      statusBar.text = `$(shield) ${proActive ? 'PRO ' : ''}${report.policy.decision} (${report.findings.length})`;
+      showReportPanel(report, cfg, runActivateLicense);
     }),
     vscode.commands.registerCommand('neuramanceOpenApiMcp.auditWorkspace', async () => {
       const cfg = readConfig();
@@ -139,6 +196,51 @@ function activate(context) {
       }
       vscode.window.showInformationMessage(
         `Neuramance OpenAPI/MCP Guard scanned ${uris.length} files: ${totalFindings} findings across ${failedFiles} failing files.`
+      );
+    }),
+    vscode.commands.registerCommand('neuramanceOpenApiMcp.diffSpecsAndGate', async () => {
+      const { cfg, status } = await resolveCurrentLicense();
+      if (!status.active) {
+        await runOpenUpgrade('Multi-Spec Breaking-Change Diff, Policy Gate & CI SARIF Export');
+        return;
+      }
+      const basePick = await vscode.window.showOpenDialog({
+        canSelectMany: false,
+        openLabel: 'Select Baseline OpenAPI or MCP Spec',
+        filters: { 'Specs & Configs': ['json', 'yaml', 'yml'] }
+      });
+      if (!basePick || basePick.length === 0) {
+        return;
+      }
+      const headPick = await vscode.window.showOpenDialog({
+        canSelectMany: false,
+        openLabel: 'Select Head / Target OpenAPI or MCP Spec',
+        filters: { 'Specs & Configs': ['json', 'yaml', 'yml'] }
+      });
+      if (!headPick || headPick.length === 0) {
+        return;
+      }
+      const basePath = basePick[0].fsPath;
+      const headPath = headPick[0].fsPath;
+      const diff = diffOpenApiOrMcp(
+        fs.readFileSync(basePath, 'utf-8'),
+        path.basename(basePath),
+        fs.readFileSync(headPath, 'utf-8'),
+        path.basename(headPath),
+        getKernel(),
+        cfg
+      );
+      const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri?.fsPath || path.dirname(headPath);
+      const mdPath = path.join(rootDir, 'openapi-mcp-diff-report.md');
+      const sarifPath = path.join(rootDir, 'openapi-mcp-diff.sarif.json');
+      const wfDir = path.join(rootDir, '.github', 'workflows');
+      const wfPath = path.join(wfDir, 'neuramance-openapi-mcp-gate.yml');
+      fs.mkdirSync(wfDir, { recursive: true });
+      fs.writeFileSync(mdPath, buildDiffMarkdown(diff, status), 'utf-8');
+      fs.writeFileSync(sarifPath, JSON.stringify(buildDiffSarif(diff, status), null, 2) + '\n', 'utf-8');
+      fs.writeFileSync(wfPath, buildOpenApiCiWorkflow(cfg), 'utf-8');
+      vscode.window.showInformationMessage(
+        `OpenAPI/MCP Pro Diff: ${diff.policy.decision} (${diff.breakingCount} breaking/security findings) — exported Markdown, SARIF & CI gate.`
       );
     }),
     vscode.commands.registerCommand('neuramanceOpenApiMcp.exportSarif', async () => {
@@ -168,16 +270,15 @@ function activate(context) {
       const cfg = readConfig();
       try {
         const res = await probeRemoteOpenApiOrMcp(rawUrl.trim(), getKernel(), cfg);
-        showReportPanel(res.report, cfg);
+        showReportPanel(res.report, cfg, runActivateLicense);
       } catch (err) {
         vscode.window.showErrorMessage(`Remote audit failed: ${String(err.message || err)}`);
       }
     }),
-    vscode.commands.registerCommand('neuramanceOpenApiMcp.openUpgrade', async () => {
-      const cfg = readConfig();
-      await vscode.env.openExternal(vscode.Uri.parse(cfg.upgradeUrl));
-    })
+    vscode.commands.registerCommand('neuramanceOpenApiMcp.activateLicense', runActivateLicense),
+    vscode.commands.registerCommand('neuramanceOpenApiMcp.openUpgrade', () => runOpenUpgrade())
   );
+  void resolveCurrentLicense();
 }
 
 function deactivate() {

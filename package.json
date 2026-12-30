@@ -1,8 +1,8 @@
 {
   "name": "neuramance-openapi-mcp-guard",
   "displayName": "Neuramance OpenAPI & MCP Security Guard — Local Wasm64 Audit & Preview (Zero Login)",
-  "description": "Zero-login, zero-dependency local OpenAPI 3.x / Swagger 2.0 security linter, interactive endpoint preview, and MCP tool-poisoning & secret guard powered by a bundled 0-import Wasm64 Idris 2 formal proof kernel.",
-  "version": "1.0.0",
+  "description": "Zero-login, zero-dependency local OpenAPI 3.x / Swagger 2.0 security linter, interactive endpoint preview, and MCP tool-poisoning & secret guard powered by a bundled 0-import Wasm64 Idris 2 formal proof kernel with Pro multi-spec breaking-change diff, SARIF 2.1.0, and CI policy gate export.",
+  "version": "1.1.0",
   "publisher": "neuramance",
   "license": "MIT",
   "icon": "icon.png",
@@ -24,6 +24,8 @@
   ],
   "keywords": [
     "openapi",
+    "openapi-diff",
+    "breaking-change",
     "swagger",
     "mcp",
     "security",
@@ -47,8 +49,10 @@
     "workspaceContains:**/swagger.yaml",
     "onCommand:neuramanceOpenApiMcp.auditFile",
     "onCommand:neuramanceOpenApiMcp.auditWorkspace",
+    "onCommand:neuramanceOpenApiMcp.diffSpecsAndGate",
     "onCommand:neuramanceOpenApiMcp.exportSarif",
     "onCommand:neuramanceOpenApiMcp.probeRemote",
+    "onCommand:neuramanceOpenApiMcp.activateLicense",
     "onCommand:neuramanceOpenApiMcp.openUpgrade"
   ],
   "main": "./src/extension.js",
@@ -63,12 +67,20 @@
         "title": "Neuramance OpenAPI/MCP: Audit Workspace Specs & MCP Configs"
       },
       {
+        "command": "neuramanceOpenApiMcp.diffSpecsAndGate",
+        "title": "Neuramance OpenAPI/MCP Pro: Diff Two Specs (Breaking Changes, SARIF & CI Gate)"
+      },
+      {
         "command": "neuramanceOpenApiMcp.exportSarif",
         "title": "Neuramance OpenAPI/MCP: Export SARIF 2.1.0 Security Report"
       },
       {
         "command": "neuramanceOpenApiMcp.probeRemote",
         "title": "Neuramance OpenAPI/MCP: Probe Live OpenAPI JSON or MCP Endpoint"
+      },
+      {
+        "command": "neuramanceOpenApiMcp.activateLicense",
+        "title": "Neuramance OpenAPI/MCP: Activate Pro License (Offline Wasm64)"
       },
       {
         "command": "neuramanceOpenApiMcp.openUpgrade",
@@ -126,10 +138,15 @@
           "maximum": 60000,
           "description": "HTTP timeout in milliseconds for live OpenAPI or MCP probes."
         },
+        "neuramanceOpenApiMcp.licenseKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional Neuramance Pro / All-Access license key (or use Activate Pro License for SecretStorage)."
+        },
         "neuramanceOpenApiMcp.upgradeUrl": {
           "type": "string",
-          "default": "https://buy.stripe.com/fZueVcgVJ0R78ms6SIeUU0h",
-          "description": "Checkout URL for Neuramance Verify Instant Compliance Pass ($19) or Pro/Team plans."
+          "default": "https://verify.neuramance.com/go/pass",
+          "description": "Checkout URL for Neuramance 30-Day All-Access Pass ($19) or Pro/Team plans."
         }
       }
     }

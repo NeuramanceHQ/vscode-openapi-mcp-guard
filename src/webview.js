@@ -90,7 +90,7 @@ function renderAuditHtml(report, upgradeUrl) {
     <tbody>${findingRows}</tbody>
   </table>
   ${endpointRows}
-  <div class="footer">Need GitHub CI SARIF gates or Compliance Receipts? <button id="upgradeBtn">Open Compliance Pass ($19)</button></div>
+  <div class="footer">Need Multi-Spec Breaking-Change Diff, CI SARIF Gates &amp; Compliance Receipts? <button id="upgradeBtn">Unlock Pro ($19 Pass)</button> <button id="activateBtn">Activate License Key</button></div>
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
     const snippets = ${snippetsJson};
@@ -105,7 +105,11 @@ function renderAuditHtml(report, upgradeUrl) {
     });
     const up = document.getElementById('upgradeBtn');
     if (up) {
-      up.addEventListener('click', () => vscode.postMessage({ type: 'upgrade', url: ${JSON.stringify(upgradeUrl || 'https://verify.neuramance.com/#pricing')} }));
+      up.addEventListener('click', () => vscode.postMessage({ type: 'upgrade', url: ${JSON.stringify(upgradeUrl || 'https://verify.neuramance.com/go/pass')} }));
+    }
+    const act = document.getElementById('activateBtn');
+    if (act) {
+      act.addEventListener('click', () => vscode.postMessage({ type: 'activateLicense' }));
     }
   </script>
 </body>

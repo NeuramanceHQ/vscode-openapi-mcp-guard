@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { McpSecWasmKernel } = require('../src/wasm_kernel.js');
 const { scanMcpContent, isMcpCandidate } = require('../src/mcp_scanner.js');
 const {
@@ -13,14 +18,26 @@ const {
   probeRemoteOpenApiOrMcp,
 } = require('../src/openapi_analyzer.js');
 const { renderAuditHtml } = require('../src/webview.js');
+const {
+  EntitlementWasmKernel,
+  evaluateProAccess,
+  createOfflineLicenseToken,
+} = require('../src/entitlement.js');
+const {
+  diffOpenApiOrMcp,
+  buildDiffMarkdown,
+  buildDiffSarif,
+  buildOpenApiCiWorkflow,
+} = require('../src/pro_diff.js');
 
-const EXPECTED_WASM_SHA = '7864adeb52273fade31118fa8d96c13f7fb3ae4f3ad5f6cdb892782294d39d22';
+const EXPECTED_WASM_SHA = 'dc46725f3cdba849fe53fbe9162eb4805460b2787dd616d9192f207f2175e26e';
+const EXPECTED_ENTITLEMENT_SHA = 'fe75bbd74cd5b46e99ad92da2f6a7f2ee3ae1c306c61ae9904ffaa029c6b5cb9';
 
 test('Wasm64 mcp_sec_kernel loads with 0 imports, exact SHA-256, and bounded memory over 100 calls', () => {
   const kernel = new McpSecWasmKernel();
   assert.equal(kernel.sha256, EXPECTED_WASM_SHA);
   assert.equal(kernel.importCount, 0);
-  assert.equal(kernel.sizeBytes, 20922);
+  assert.equal(kernel.sizeBytes, 20668);
 
   const passRes = kernel.evaluate(
     { poison: 0, secrets: 0, dangerousExec: 0, tokenBloat: 0 },
@@ -215,4 +232,173 @@ test('Live non-mocked HTTPS probe audits production accesstag.neuramance.com and
   assert.ok(r2.contentLength > 1000);
   assert.ok(r2.report.openApiMeta);
   assert.ok(r2.report.endpoints.length >= 3);
+});
+
+test('Wasm64 entitlement kernel enforces 0 imports, exact SHA-256, live & offline keys, and cross-service rejection', () => {
+  const ek = new EntitlementWasmKernel();
+  assert.equal(ek.sha256, EXPECTED_ENTITLEMENT_SHA);
+  assert.equal(ek.importCount, 0);
+  assert.ok(ek.idrcSectionBytes > 0);
+
+  const pagesBefore = ek.memoryPages();
+  for (let i = 0; i < 100; i += 1) {
+    const res = evaluateProAccess('nv_live_0123456789abcdef', { serviceCode: 1 });
+    assert.equal(res.active, true);
+    assert.equal(res.tier, 'pro');
+  }
+  assert.equal(ek.memoryPages(), pagesBefore);
+
+  const freeRes = evaluateProAccess('', { serviceCode: 1 });
+  assert.equal(freeRes.active, false);
+
+  const offlineTok = createOfflineLicenseToken({ svc: 0, tier: 3, exp: 2500000000, rev: 0, sub: 'team-test' });
+  const tokRes = evaluateProAccess(offlineTok, { serviceCode: 1 });
+  assert.equal(tokRes.active, true);
+  assert.equal(tokRes.tier, 'team');
+
+  const wrongSvc = ek.checkAccess({
+    expectedService: 2,
+    keyService: 1,
+    tier: 2,
+    revoked: false,
+    expiresAtEpoch: 0,
+    nowEpoch: 1798675200,
+    rpmUsed: 0,
+    batchSize: 1,
+    pageCount: 1,
+  });
+  assert.equal(wrongSvc.admitted, false);
+  assert.equal(wrongSvc.reason, 'CROSS_SERVICE_KEY_MISMATCH');
+});
+
+test('Pro multi-spec diff detects removed endpoints, auth downgrades, and builds Markdown, SARIF & CI workflow', () => {
+  const kernel = new McpSecWasmKernel();
+  const baseSpec = JSON.stringify({
+    openapi: '3.1.0',
+    info: { title: 'Payments API', version: '1.0.0' },
+    servers: [{ url: 'https://api.example.com' }],
+    security: [{ BearerAuth: [] }],
+    components: { securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer' } } },
+    paths: {
+      '/v1/charges': { post: { summary: 'Create charge', responses: { '201': { description: 'OK' } } } },
+      '/v1/refunds': { post: { summary: 'Create refund', responses: { '201': { description: 'OK' } } } },
+    },
+  });
+  const headSpec = JSON.stringify({
+    openapi: '3.1.0',
+    info: { title: 'Payments API', version: '1.1.0' },
+    servers: [{ url: 'https://api.example.com' }],
+    paths: {
+      '/v1/charges': { post: { summary: 'Create charge', responses: { '201': { description: 'OK' } } } },
+    },
+  });
+  const diff = diffOpenApiOrMcp(baseSpec, 'base.json', headSpec, 'head.json', kernel);
+  assert.equal(diff.policy.decision, 'FAIL');
+  const changeIds = new Set(diff.breakingChanges.map((c) => c.id));
+  assert.ok(changeIds.has('DIFF-BREAKING-ENDPOINT-REMOVED'));
+  assert.ok(changeIds.has('DIFF-SECURITY-AUTH-REMOVED'));
+  assert.ok(diff.breakingCount >= 2);
+
+  const ent = evaluateProAccess('nv_live_0123456789abcdef', { serviceCode: 1 });
+  const md = buildDiffMarkdown(diff, ent);
+  assert.match(md, /Multi-Spec Breaking-Change Diff/);
+  assert.match(md, /POST \/v1\/refunds/);
+  const sarif = buildDiffSarif(diff, ent);
+  assert.equal(sarif.version, '2.1.0');
+  assert.ok(sarif.runs[0].results.length >= 2);
+  const wf = buildOpenApiCiWorkflow({});
+  assert.match(wf, /Neuramance OpenAPI & MCP Security Gate/);
+});
+
+function hasJsComments(source) {
+  let i = 0;
+  let prevToken = '';
+  const regexAllowedAfter = new Set(['', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>', '\n']);
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      const quote = ch;
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      prevToken = 'str';
+      continue;
+    }
+    if (ch === '/' && (next === '/' || next === '*')) {
+      return true;
+    }
+    if (ch === '/' && (regexAllowedAfter.has(prevToken) || prevToken === 'return')) {
+      i += 1;
+      let inClass = false;
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === '[') {
+          inClass = true;
+        } else if (source[i] === ']') {
+          inClass = false;
+        } else if (source[i] === '/' && !inClass) {
+          i += 1;
+          while (i < source.length && /[a-z]/i.test(source[i])) {
+            i += 1;
+          }
+          break;
+        }
+        i += 1;
+      }
+      prevToken = 'regex';
+      continue;
+    }
+    if (/[A-Za-z0-9_$]/.test(ch)) {
+      let end = i + 1;
+      while (end < source.length && /[A-Za-z0-9_$]/.test(source[end])) {
+        end += 1;
+      }
+      prevToken = source.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (ch !== ' ' && ch !== '\t' && ch !== '\r') {
+      prevToken = ch;
+    }
+    i += 1;
+  }
+  return false;
+}
+
+test('Zero comments, zero deps, and deterministic 1.1.0 VSIX archive includes both Wasm64 kernels', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
+  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.dependencies, undefined);
+  assert.equal(pkg.devDependencies, undefined);
+
+  const jsFiles = [
+    ...fs.readdirSync(path.join(ROOT, 'src')).map((f) => path.join(ROOT, 'src', f)),
+    path.join(ROOT, 'test', 'test_guard.mjs'),
+  ];
+  for (const fp of jsFiles) {
+    const src = fs.readFileSync(fp, 'utf-8');
+    assert.equal(hasJsComments(src), false, `Comment found in ${fp}`);
+  }
+
+  const out1 = JSON.parse(execFileSync('python3', ['-W', 'error', path.join(ROOT, 'scripts', 'build_vsix.py')], { encoding: 'utf-8' }));
+  const out2 = JSON.parse(execFileSync('python3', ['-W', 'error', path.join(ROOT, 'scripts', 'build_vsix.py')], { encoding: 'utf-8' }));
+  assert.equal(out1.sha256, out2.sha256);
+  assert.ok(out1.vsix_path.endsWith('neuramance-openapi-mcp-guard-1.1.0.vsix'));
+  assert.ok(out1.entries.includes('extension/wasm/mcp_sec_kernel.wasm'));
+  assert.ok(out1.entries.includes('extension/wasm/entitlement_kernel.wasm'));
+  assert.ok(out1.entries.includes('extension/src/entitlement.js'));
+  assert.ok(out1.entries.includes('extension/src/pro_diff.js'));
 });

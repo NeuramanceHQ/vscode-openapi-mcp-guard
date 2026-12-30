@@ -8,7 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED_DATE_TIME = (2026, 12, 28, 0, 0, 0)
-EXPECTED_WASM_SHA256 = "7864adeb52273fade31118fa8d96c13f7fb3ae4f3ad5f6cdb892782294d39d22"
+EXPECTED_WASM_SHA256 = "dc46725f3cdba849fe53fbe9162eb4805460b2787dd616d9192f207f2175e26e"
+EXPECTED_ENTITLEMENT_SHA256 = "fe75bbd74cd5b46e99ad92da2f6a7f2ee3ae1c306c61ae9904ffaa029c6b5cb9"
 
 PACKAGE_FILES = (
     "package.json",
@@ -16,12 +17,15 @@ PACKAGE_FILES = (
     "CHANGELOG.md",
     "LICENSE",
     "icon.png",
+    "src/entitlement.js",
     "src/extension.js",
     "src/mcp_scanner.js",
     "src/openapi_analyzer.js",
+    "src/pro_diff.js",
     "src/wasm_kernel.js",
     "src/webview.js",
     "wasm/mcp_sec_kernel.wasm",
+    "wasm/entitlement_kernel.wasm",
 )
 
 
@@ -148,6 +152,10 @@ def main() -> None:
     wasm_sha = hashlib.sha256(wasm_path.read_bytes()).hexdigest()
     if wasm_sha != EXPECTED_WASM_SHA256:
         raise SystemExit(f"Wasm64 SHA-256 mismatch: {wasm_sha} != {EXPECTED_WASM_SHA256}")
+    ent_path = ROOT / "wasm" / "entitlement_kernel.wasm"
+    ent_sha = hashlib.sha256(ent_path.read_bytes()).hexdigest()
+    if ent_sha != EXPECTED_ENTITLEMENT_SHA256:
+        raise SystemExit(f"Entitlement Wasm64 SHA-256 mismatch: {ent_sha} != {EXPECTED_ENTITLEMENT_SHA256}")
 
     write_icon_png(ROOT / "icon.png")
 
