@@ -2,7 +2,7 @@
   "name": "neuramance-openapi-mcp-guard",
   "displayName": "Neuramance OpenAPI & MCP Security Guard — Local Wasm64 Audit & Preview (Zero Login)",
   "description": "Zero-login, zero-dependency local OpenAPI 3.x / Swagger 2.0 security linter, interactive endpoint preview, and MCP tool-poisoning & secret guard powered by a bundled 0-import Wasm64 Idris 2 formal proof kernel with Pro multi-spec breaking-change diff, SARIF 2.1.0, and CI policy gate export.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": "neuramance",
   "license": "MIT",
   "icon": "icon.png",

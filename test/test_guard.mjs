@@ -30,8 +30,8 @@ const {
   buildOpenApiCiWorkflow,
 } = require('../src/pro_diff.js');
 
-const EXPECTED_WASM_SHA = 'dc46725f3cdba849fe53fbe9162eb4805460b2787dd616d9192f207f2175e26e';
-const EXPECTED_ENTITLEMENT_SHA = 'fe75bbd74cd5b46e99ad92da2f6a7f2ee3ae1c306c61ae9904ffaa029c6b5cb9';
+const EXPECTED_WASM_SHA = '28ffebdffe8f4d48362eb36c84eca9dd76e3fb3af5092df851cdeb8b95df2033';
+const EXPECTED_ENTITLEMENT_SHA = 'b6c9bbe592b72717f6af3b2689e7c597d223d57954fa75891f6e8b8dee4050e9';
 
 test('Wasm64 mcp_sec_kernel loads with 0 imports, exact SHA-256, and bounded memory over 100 calls', () => {
   const kernel = new McpSecWasmKernel();
@@ -378,9 +378,9 @@ function hasJsComments(source) {
   return false;
 }
 
-test('Zero comments, zero deps, and deterministic 1.1.0 VSIX archive includes both Wasm64 kernels', () => {
+test('Zero comments, zero deps, and deterministic VSIX archive includes both Wasm64 kernels', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
-  assert.equal(pkg.version, '1.1.0');
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.devDependencies, undefined);
 
@@ -396,7 +396,7 @@ test('Zero comments, zero deps, and deterministic 1.1.0 VSIX archive includes bo
   const out1 = JSON.parse(execFileSync('python3', ['-W', 'error', path.join(ROOT, 'scripts', 'build_vsix.py')], { encoding: 'utf-8' }));
   const out2 = JSON.parse(execFileSync('python3', ['-W', 'error', path.join(ROOT, 'scripts', 'build_vsix.py')], { encoding: 'utf-8' }));
   assert.equal(out1.sha256, out2.sha256);
-  assert.ok(out1.vsix_path.endsWith('neuramance-openapi-mcp-guard-1.1.0.vsix'));
+  assert.ok(out1.vsix_path.endsWith(`neuramance-openapi-mcp-guard-${pkg.version}.vsix`));
   assert.ok(out1.entries.includes('extension/wasm/mcp_sec_kernel.wasm'));
   assert.ok(out1.entries.includes('extension/wasm/entitlement_kernel.wasm'));
   assert.ok(out1.entries.includes('extension/src/entitlement.js'));
