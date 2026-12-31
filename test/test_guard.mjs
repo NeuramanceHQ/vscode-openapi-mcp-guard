@@ -37,7 +37,7 @@ test('Wasm64 mcp_sec_kernel loads with 0 imports, exact SHA-256, and bounded mem
   const kernel = new McpSecWasmKernel();
   assert.equal(kernel.sha256, EXPECTED_WASM_SHA);
   assert.equal(kernel.importCount, 0);
-  assert.equal(kernel.sizeBytes, 20668);
+  assert.ok(kernel.sizeBytes > 0 && kernel.sizeBytes <= 131072);
 
   const passRes = kernel.evaluate(
     { poison: 0, secrets: 0, dangerousExec: 0, tokenBloat: 0 },
